@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ThinkwiseNU - ระบบเช็คความหนาแน่นที่จอดรถ ม.นเรศวร</title>
+  <style>
+    :root {
+      --primary: #FF6B00;
+      --primary-dark: #E05A00;
+      --primary-light: #FFF3EB;
+      --bg: #F8F9FA;
+      --card: #FFFFFF;
+      --text: #1F2937;
+      --muted: #6B7280;
+      --green: #10B981;
+      --yellow: #F59E0B;
+      --red: #EF4444;
+    }
+ 
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Sarabun", sans-serif; }
+    body { background-color: var(--bg); color: var(--text); padding-bottom: 40px; }
+ 
+    /* Header */
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      padding: 20px 16px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(255, 107, 0, 0.25);
+    }
+    header h1 { font-size: 1.5rem; margin-bottom: 4px; }
+    header p { font-size: 0.9rem; opacity: 0.92; }
+ 
+    /* Navigation Tabs */
+    nav {
+      display: flex;
+      overflow-x: auto;
+      background: white;
+      border-bottom: 1px solid #E5E7EB;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      padding: 8px 12px;
+      gap: 8px;
+    }
+    nav button {
+      background: #F3F4F6;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    nav button.active {
+      background: var(--primary);
+      color: white;
+    }
+ 
+    /* Container */
+    .container { max-width: 720px; margin: 16px auto; padding: 0 16px; }
+    .section { display: none; }
+    .section.active { display: block; animation: fadeIn 0.25s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+ 
+    .section-title { font-size: 1.2rem; margin-bottom: 12px; color: var(--primary-dark); }
+ 
+    /* Summary Cards */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .stat-box {
+      background: var(--card);
+      padding: 14px 10px;
+      border-radius: 12px;
+      text-align: center;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+    .stat-box .num { font-size: 1.6rem; font-weight: 700; }
+    .stat-box .label { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .stat-total .num { color: var(--text); }
+    .stat-free .num { color: var(--green); }
+    .stat-used .num { color: var(--red); }
+ 
+    /* Parking Card */
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+      border-left: 5px solid var(--primary);
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .card h3 { font-size: 1rem; }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: white;
+    }
+    .bg-green { background: var(--green); }
+    .bg-yellow { background: var(--yellow); }
+    .bg-red { background: var(--red); }
+ 
+    .progress-bg {
+      background: #E5E7EB;
+      height: 8px;
+      border-radius: 4px;
+      overflow: hidden;
+      margin: 8px 0;
+    }
+    .progress-fill { height: 100%; border-radius: 4px; }
+    .card-footer { font-size: 0.85rem; color: var(--muted); display: flex; justify-content: space-between; }
+ 
+    /* Faculty Filter Buttons */
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .filter-btn {
+      background: white;
+      border: 1.5px solid #D1D5DB;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .filter-btn.active {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary-dark);
+    }
+ 
+    /* Density Map Grid */
+    .map-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .map-zone {
+      border-radius: 12px;
+      padding: 18px 12px;
+      text-align: center;
+      color: white;
+      font-weight: 600;
+    }
+    .map-zone small { display: block; font-weight: 400; margin-top: 4px; opacity: 0.92; }
+    .legend { display: flex; gap: 12px; font-size: 0.8rem; color: var(--muted); justify-content: center; margin-top: 8px; }
+    .legend span { display: inline-flex; align-items: center; gap: 4px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+ 
+    /* Guide & Contact & Feedback */
+    .step-item { display: flex; gap: 12px; margin-bottom: 14px; align-items: flex-start; }
+    .step-num {
+      background: var(--primary);
+      color: white;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .btn-primary {
+      display: inline-block;
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      width: 100%;
+      text-align: center;
+      margin-top: 10px;
+    }
+    textarea, select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #D1D5DB;
+      border-radius: 8px;
+      margin-top: 6px;
+      margin-bottom: 12px;
+      font-size: 0.95rem;
+    }
+    .note-time { text-align: center; font-size: 0.78rem; color: var(--muted); margin-top: 16px; }
+  </style>
+</head>
+<body>
+ 
+  <header>
+    <h1>ThinkwiseNU</h1>
+    <p>เช็คความหนาแน่นที่จอดรถมอเตอร์ไซค์ ม.นเรศวร</p>
+  </header>
+ 
+  <nav>
+    <button onclick="showSection('overview')" id="tab-overview" class="active">1. โดยรวม</button>
+    <button onclick="showSection('faculty')" id="tab-faculty">2. ตามคณะ</button>
+    <button onclick="showSection('map')" id="tab-map">3. แผนที่</button>
+    <button onclick="showSection('guide')" id="tab-guide">4. วิธีใช้</button>
+    <button onclick="showSection('admin')" id="tab-admin">5. ติดต่อ Admin</button>
+    <button onclick="showSection('feedback')" id="tab-feedback">6. Feedback</button>
+  </nav>
+ 
+  <div class="container">
+ 
+    <!-- 1. ดูที่จอดรถโดยรวม -->
+    <section id="overview" class="section active">
+      <h2 class="section-title">ภาพรวมที่จอดรถทั้งหมด</h2>
+      <div class="stats-grid">
+        <div class="stat-box stat-total">
+          <div class="num" id="total-spots">0</div>
+          <div class="label">ช่องจอดทั้งหมด</div>
+        </div>
+        <div class="stat-box stat-free">
+          <div class="num" id="free-spots">0</div>
+          <div class="label">ว่างอยู่</div>
+        </div>
+        <div class="stat-box stat-used">
+          <div class="num" id="used-spots">0</div>
+          <div class="label">มีรถจอด</div>
+        </div>
+      </div>
+      <div id="overview-list"></div>
+    </section>
+ 
+    <!-- 2. ค้นหาที่จอดรถตามคณะ -->
+    <section id="faculty" class="section">
+      <h2 class="section-title">ค้นหาที่จอดรถตามคณะ</h2>
+      <div class="filter-group">
+        <button class="filter-btn active" onclick="filterFaculty('all', this)">ทั้งหมด</button>
+        <button class="filter-btn" onclick="filterFaculty('eng', this)">วิศวกรรมศาสตร์</button>
+        <button class="filter-btn" onclick="filterFaculty('sci', this)">วิทยาศาสตร์</button>
+        <button class="filter-btn" onclick="filterFaculty('hum', this)">มนุษยศาสตร์</button>
+        <button class="filter-btn" onclick="filterFaculty('edu', this)">ศึกษาศาสตร์</button>
+      </div>
+      <div id="faculty-list"></div>
+    </section>
+ 
+    <!-- 3. แผนที่แสดงความหนาแน่น -->
+    <section id="map" class="section">
+      <h2 class="section-title">แผนที่แสดงความหนาแน่น</h2>
+      <div class="card">
+        <div class="map-grid" id="map-grid"></div>
+        <div class="legend">
+          <span><i class="dot" style="background: var(--green);"></i> ว่างมาก (&gt;40%)</span>
+          <span><i class="dot" style="background: var(--yellow);"></i> ปานกลาง (15-40%)</span>
+          <span><i class="dot" style="background: var(--red);"></i> หนาแน่น (&lt;15%)</span>
+        </div>
+      </div>
+    </section>
+ 
+    <!-- 4. วิธีใช้งาน -->
+    <section id="guide" class="section">
+      <h2 class="section-title">วิธีใช้งาน ThinkwiseNU</h2>
+      <div class="card">
+        <div class="step-item">
+          <div class="step-num">1</div>
+          <div><strong>เช็คภาพรวม:</strong> กดเมนู "โดยรวม" เพื่อดูจำนวนช่องจอดที่ว่างทั้งหมดใน มน.</div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">2</div>
+          <div><strong>เจาะจงคณะ:</strong> กดเมนู "ตามคณะ" แล้วเลือกคณะที่ต้องการระบบจะโชว์เฉพาะคณะนั้น</div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">3</div>
+          <div><strong>ดูสีความหนาแน่น:</strong> กดเมนู "แผนที่" เพื่อดูว่าโซนไหนยังว่าง (เขียว) หรือเต็มแล้ว (แดง)</div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">4</div>
+          <div><strong>แจ้งปัญหา:</strong> หากข้อมูลคลาดเคลื่อน สามารถกด "ติดต่อ Admin" หรือ "Feedback" ได้ทันที</div>
+        </div>
+      </div>
+    </section>
+ 
+    <!-- 5. ติดต่อ Admin -->
+    <section id="admin" class="section">
+      <h2 class="section-title">ติดต่อ Admin</h2>
+      <div class="card">
+        <p style="margin-bottom: 10px;">หากพบปัญหาการใช้งาน แจ้งลานจอดขัดข้อง หรือต้องการสอบถามข้อมูลเพิ่มเติม สามารถทักแชทหาทีมงาน ThinkwiseNU ได้ทาง LINE OA โดยตรงเลยครับ</p>
+        <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 8px;">เวลาทำการ: จันทร์–ศุกร์ 08:30–16:30 น.</p>
+        <button class="btn-primary" onclick="alert('กรุณากดปิดหน้าต่างนี้ แล้วพิมพ์ข้อความติดต่อ Admin ในแชท LINE ได้เลยครับ')">ทักแชท LINE หา Admin</button>
+      </div>
+    </section>
+ 
+    <!-- 6. ส่ง Feedback -->
+    <section id="feedback" class="section">
+      <h2 class="section-title">ส่ง Feedback / ข้อเสนอแนะ</h2>
+      <div class="card">
+        <form onsubmit="submitFeedback(event)">
+          <label style="font-weight: 600; font-size: 0.9rem;">หัวข้อ</label>
+          <select id="fb-topic">
+            <option>เสนอแนะฟีเจอร์ใหม่</option>
+            <option>แจ้งข้อมูลที่จอดรถไม่ตรง</option>
+            <option>แจ้งปัญหาการใช้งาน</option>
+            <option>อื่นๆ</option>
+          </select>
+          <label style="font-weight: 600; font-size: 0.9rem;">รายละเอียด</label>
+          <textarea id="fb-detail" rows="4" placeholder="พิมพ์ข้อเสนอแนะของคุณที่นี่..." required></textarea>
+          <button type="submit" class="btn-primary">ส่งข้อเสนอแนะ</button>
+        </form>
+        <p id="fb-success" style="display:none; color: var(--green); font-weight: 600; margin-top: 12px; text-align: center;">ขอบคุณสำหรับ Feedback ครับ! เราได้รับข้อความเรียบร้อยแล้ว</p>
+      </div>
+    </section>
+ 
+    <p class="note-time">* ข้อมูลจำลองสำหรับเริ่มต้นระบบ ThinkwiseNU (อัปเดตล่าสุด: <span id="last-updated"></span>)</p>
+  </div>
+ 
+  <script>
+    // ข้อมูลที่จอดรถ (แก้ไขตัวเลขหรือเพิ่มคณะตรงนี้ได้เลย)
+    const parkingData = [
+      { id: 'eng', faculty: 'วิศวกรรมศาสตร์', zone: 'ลานจอดตึก EE', total: 50, used: 38 },
+      { id: 'sci', faculty: 'วิทยาศาสตร์', zone: 'ลานจอดตึก SC', total: 80, used: 72 },
+      { id: 'hum', faculty: 'มนุษยศาสตร์', zone: 'ลานจอดข้างตึกมนุษย์', total: 40, used: 12 },
+      { id: 'edu', faculty: 'ศึกษาศาสตร์', zone: 'ลานจอดหน้าคณะศึกษาฯ', total: 60, used: 38 }
+    ];
+ 
+    function getStatus(free, total) {
+      const ratio = free / total;
+      if (ratio > 0.4) return { label: 'ว่างมาก', colorClass: 'bg-green', hex: '#10B981' };
+      if (ratio >= 0.15) return { label: 'ปานกลาง', colorClass: 'bg-yellow', hex: '#F59E0B' };
+      return { label: 'หนาแน่น', colorClass: 'bg-red', hex: '#EF4444' };
+    }
+ 
+    function createCardHTML(item) {
+      const free = item.total - item.used;
+      const pct = Math.round((item.used / item.total) * 100);
+      const status = getStatus(free, item.total);
+      return `
+        <div class="card" style="border-left-color: ${status.hex};">
+          <div class="card-header">
+            <h3>${item.faculty} (${item.zone})</h3>
+            <span class="badge ${status.colorClass}">${status.label}</span>
+          </div>
+          <div class="progress-bg">
+            <div class="progress-fill" style="width: ${pct}%; background: ${status.hex};"></div>
+          </div>
+          <div class="card-footer">
+            <span>ว่าง: <strong>${free}</strong> คัน</span>
+            <span>จอดแล้ว ${item.used} / ${item.total} (${pct}%)</span>
+          </div>
+        </div>
+      `;
+    }
+ 
+    function renderOverview() {
+      let total = 0, used = 0;
+      let html = '';
+      parkingData.forEach(item => {
+        total += item.total;
+        used += item.used;
+        html += createCardHTML(item);
+      });
+      document.getElementById('total-spots').textContent = total;
+      document.getElementById('used-spots').textContent = used;
+      document.getElementById('free-spots').textContent = total - used;
+      document.getElementById('overview-list').innerHTML = html;
+    }
+ 
+    function filterFaculty(facultyId, btnEl) {
+      if (btnEl) {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btnEl.classList.add('active');
+      }
+      const list = facultyId === 'all'
+        ? parkingData
+        : parkingData.filter(item => item.id === facultyId);
+      document.getElementById('faculty-list').innerHTML = list.map(createCardHTML).join('');
+    }
+ 
+    function renderMap() {
+      document.getElementById('map-grid').innerHTML = parkingData.map(item => {
+        const free = item.total - item.used;
+        const status = getStatus(free, item.total);
+        return `
+          <div class="map-zone" style="background: ${status.hex};">
+            ${item.faculty}
+            <small>ว่าง ${free} / ${item.total} คัน</small>
+          </div>
+        `;
+      }).join('');
+    }
+ 
+    function showSection(id) {
+      document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach(btn => btn.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      document.getElementById('tab-' + id).classList.add('active');
+    }
+ 
+    function submitFeedback(e) {
+      e.preventDefault();
+      document.getElementById('fb-detail').value = '';
+      document.getElementById('fb-success').style.display = 'block';
+    }
+ 
+    // เริ่มต้นทำงาน
+    renderOverview();
+    filterFaculty('all');
+    renderMap();
+    document.getElementById('last-updated').textContent = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
+ 
+    // รองรับลิงก์จาก Rich Menu เช่น #overview, #faculty, #map หรือ ?faculty=eng
+    const params = new URLSearchParams(window.location.search);
+    const facParam = params.get('faculty');
+    const hash = window.location.hash.replace('#', '');
+ 
+    if (facParam) {
+      showSection('faculty');
+      const targetBtn = Array.from(document.querySelectorAll('.filter-btn'))
+        .find(b => b.getAttribute('onclick')?.includes(`'${facParam}'`));
+      filterFaculty(facParam, targetBtn);
+    } else if (hash && document.getElementById(hash)) {
+      showSection(hash);
+    }
+  </script>
+</body>
+</html>
+ 
+ 
